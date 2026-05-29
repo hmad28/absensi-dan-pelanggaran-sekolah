@@ -1,0 +1,9 @@
+<script setup lang="ts">
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
+const form = useForm<{ file: File | null }>({ file: null });
+const page = usePage();
+const errors = computed(() => ((page.props.flash as any)?.importErrors ?? []) as Array<{ row: number; errors: string[] }>);
+</script>
+<template><Head title="Import Siswa" /><AuthenticatedLayout><template #header><p class="page-kicker">Master data</p><h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-900">Import Siswa</h1></template><div class="app-card max-w-3xl space-y-5 p-6"><div><h2 class="text-lg font-bold text-slate-900">Upload data siswa dari Excel</h2><p class="mt-1 text-sm text-slate-500">Gunakan template agar format kolom sesuai dan validasi lebih mudah.</p></div><Link :href="route('students.template')" class="app-button-secondary">Download Template Excel</Link><form class="space-y-4 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-5" @submit.prevent="form.post(route('students.import.store'))"><input type="file" accept=".xlsx,.xls,.csv" class="block w-full text-sm text-slate-600 file:mr-4 file:rounded-xl file:border-0 file:bg-indigo-50 file:px-4 file:py-2 file:font-semibold file:text-indigo-700" @change="form.file = ($event.target as HTMLInputElement).files?.[0] ?? null" /><p class="text-sm text-rose-600">{{ form.errors.file }}</p><button class="app-button-primary" :disabled="form.processing">Upload Data</button></form><div v-if="errors.length" class="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800"><div v-for="item in errors" :key="item.row"><strong>Baris {{ item.row }}:</strong> {{ item.errors.join(', ') }}</div></div></div></AuthenticatedLayout></template>

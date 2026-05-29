@@ -1,0 +1,7 @@
+{
+    "preset": "laravel",
+    "exclude": [
+        "absensi-sekolah-qr-code-master",
+        ".tmp-laravel"
+    ]
+}

@@ -1,0 +1,410 @@
+# Project Scope Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Build Cahaya Sunnah school management system from the client brief, starting with a local/offline MVP for users, student data, attendance, violations, point accumulation, PDF reports, settings, and backup.
+
+**Architecture:** Single Laravel monolith using Inertia + Vue for UI and MySQL for persistence. App runs on one school PC through Docker Compose and is accessed by other staff devices over LAN; optional Cloudflare Tunnel can expose app online later.
+
+**Tech Stack:** Laravel 13, PHP 8.4 Docker runtime, Inertia.js, Vue 3, TypeScript, Tailwind CSS, MySQL 8.4, Spatie Permission, maatwebsite/excel, DomPDF, Docker Compose, Nginx.
+
+---
+
+## 1. Product Name And Positioning
+
+Working product name: **Cahaya Sunnah School System**.
+
+Legacy/reference name in original PRD: **SiswaPintar**.
+
+Use **Cahaya Sunnah** in app UI, folder names, database seed defaults, PDF header examples, and documentation. Use **SiswaPintar** only if stakeholder explicitly requests brand rename.
+
+## 2. Client Brief Alignment
+
+Client requested one integrated school app covering:
+
+1. Secure login and different access rights for Admin Sekolah, Guru Kelas, Guru BK/Wali Kelas, Kepala Sekolah, and Wali Murid.
+2. Complete student master data with guardian contact and active/inactive status.
+3. Daily student attendance by class with monthly recap, attendance statistics, optional QR, arrival/departure time, and lateness notes.
+4. Violation recording with category, points, reporting teacher, evidence, and incident note.
+5. Automatic violation point accumulation with thresholds at 25, 50, 75, and 100 points.
+6. WhatsApp sharing to guardians for attendance and violations.
+7. Teacher/dashboard monitoring with attendance, violations, discipline ranking, top point students, and charts.
+8. PDF/Excel/print reports for attendance, violations, parent-call letters, and character/discipline report.
+9. Automatic notifications through WhatsApp, app notification, and optional email.
+10. Positive character point module.
+11. Mobile-friendly interface for Android/iPhone browser usage.
+12. Main menu: Beranda, Dashboard, Data Siswa, Absensi, Pelanggaran, Poin Karakter, Rekap & Laporan, Kirim WhatsApp, Pengaturan Kelas, Manajemen User.
+
+## 3. MVP Objective
+
+MVP must replace manual school administration for the highest-priority offline/LAN workflows:
+
+1. User login, role permissions, and activity history.
+2. Student master data.
+3. Teacher master data.
+4. Daily student attendance.
+5. Daily teacher attendance.
+6. Student violation recording and point accumulation.
+7. Monthly and per-student PDF reports.
+8. School letterhead configuration.
+9. One-click backup download.
+
+MVP must be usable by non-technical school staff from browser with no terminal commands after handover. M6 adds Wali Murid child-only reporting. Client-requested WhatsApp, QR scan, notifications, Excel exports, advanced charts, and Poin Karakter remain post-MVP roadmap unless stakeholder asks to expand scope before pilot.
+
+## 4. Primary Users
+
+### 4.1 Admin Sekolah / TU
+
+Responsibilities:
+
+- Manage users and roles.
+- Manage class, student, teacher, violation master data.
+- Import student data from Excel.
+- Configure school profile and letterhead.
+- Run database backup.
+- Correct submitted attendance when needed.
+
+Success condition:
+
+- Can prepare base school data before pilot without developer help.
+
+### 4.2 Guru Kelas
+
+Responsibilities:
+
+- Submit daily student attendance per class.
+- Submit assigned teacher attendance if configured as attendance officer.
+- Input student violations from daily classroom incidents.
+- Print reports relevant to class.
+
+Success condition:
+
+- Can finish daily class attendance in under 5 minutes per class.
+
+### 4.3 Guru BK / Wali Kelas
+
+Responsibilities:
+
+- Validate student violations.
+- Monitor accumulated points.
+- Print violation recaps and parent-call letters.
+- Correct attendance after submission.
+
+Success condition:
+
+- Can identify students crossing violation thresholds without manual spreadsheet.
+
+### 4.4 Kepala Sekolah
+
+Responsibilities:
+
+- Read dashboard.
+- View and print reports.
+- Monitor attendance and violations.
+
+Success condition:
+
+- Can inspect summary without editing operational data.
+
+### 4.5 Wali Murid
+
+Responsibilities in full client brief:
+
+- View child's attendance, violation, character point, and school notification summary.
+- Receive WhatsApp messages about attendance and violation incidents.
+
+M6 status:
+
+- Wali Murid login exists through `wali-murid` role.
+- Admin can link wali murid accounts to one or more students.
+- Guardian name and phone are stored in student data.
+- Wali Murid can view only linked child reports.
+- Parent-call letter PDF can be generated by staff.
+- WhatsApp messaging remains roadmap after LAN pilot.
+
+Success condition for future phase:
+
+- Guardian can receive or view child-specific information without seeing other students' data.
+
+## 5. MVP In Scope
+
+### 5.1 Authentication And Authorization
+
+- Email + password login.
+- Logout.
+- Admin-created users.
+- Admin password reset for users.
+- Role-based permissions with Spatie Permission.
+- Activity log for login, create, update, delete, import, export, backup.
+
+### 5.2 Master Data
+
+- Student CRUD.
+- Teacher CRUD.
+- Class CRUD.
+- School settings CRUD.
+- Violation type CRUD.
+- Excel student import.
+- Download Excel template.
+- Optional student photo upload.
+- Optional violation evidence upload.
+
+### 5.3 Attendance
+
+- Student daily attendance by class.
+- Teacher daily attendance.
+- Status: Hadir, Terlambat, Izin, Sakit, Alpha.
+- Submit lock after finalization.
+- Admin/BK correction after submit.
+- Monthly recap by class and teacher.
+
+### 5.4 Violations
+
+- Record student violation.
+- Auto-fill point from violation type.
+- Pending validation flow.
+- BK/Walas/Admin validate or reject.
+- Points counted only after validation.
+- Semester-based point accumulation.
+- Threshold badge: 25, 50, 75, 100+.
+
+### 5.5 Reports
+
+- Student monthly attendance PDF.
+- Teacher monthly attendance PDF.
+- Student violation recap PDF.
+- Parent-call letter PDF.
+- Print from browser.
+- Letterhead from school settings.
+
+### 5.6 Dashboard
+
+- Today's student attendance summary.
+- Today's teacher attendance summary.
+- Today's violation count by category.
+- Top 5 students by violation points.
+- No complex charts in MVP.
+
+### 5.7 Backup
+
+- One-click database backup download.
+- Backup file format includes timestamp.
+- Backup must not require terminal use by staff.
+- Uploaded files backup can be separate zip in MVP if simpler.
+
+## 6. Post-MVP Roadmap From Client Brief
+
+These client-requested features are intentionally not built in current MVP, but should stay visible for future phases:
+
+### 6.1 Wali Murid Access
+
+Implemented in M6 for child-only attendance, violation, point, and linked student reports. Character points are still pending M9 because that module does not exist yet.
+
+### 6.2 WhatsApp Sharing
+
+M7 status: implemented as manual `wa.me` handoff for LAN/local use. Staff can preview attendance/violation messages, prepare single-student sends, prepare class attendance broadcast, and view sent/prepared history. This records staff attempts but does not prove WhatsApp delivery.
+
+Still future:
+
+- Official WhatsApp provider/API integration.
+- Provider delivery status and failure callback handling.
+- Automatic notification triggers without staff preview/click.
+
+### 6.3 QR Attendance And Time Tracking
+
+M8 status: implemented for LAN/local use. Staff can create 10-minute class/date/type QR scan sessions, scan secure student QR tokens, use manual token input fallback, record arrival/departure time, and auto-mark late arrivals from school settings.
+
+Still future:
+
+- Manual browser test for phone camera permissions on target school devices.
+- Dedicated QR image/card generation instead of token text for external QR conversion.
+- Explicit student QR token regeneration flow with audit confirmation.
+
+### 6.4 Notifications
+
+M10 status: implemented as in-app notifications for Alpha attendance, heavy validated violations, violation threshold crossing, and monthly recap readiness foundation. Notifications are visible by role/linked guardian scope.
+
+Still future:
+
+- Automatic WhatsApp provider/API notification delivery.
+- Optional email notification channel.
+- Provider delivery status and callback handling.
+
+### 6.5 Poin Karakter / Poin Kebaikan
+
+M9 status: implemented for staff use. Admin can manage positive point types, Guru/BK can input positive point transactions, Kepala Sekolah can view summaries, and semester totals are stored separately from violation points.
+
+Still future:
+
+- Printable combined character/discipline report.
+- Guardian-facing character point summary polish.
+- Charts/rankings for most positive character points.
+
+### 6.6 Advanced Monitoring And Exports
+
+M10 status: implemented lightweight dashboard charts for attendance, violations, and character points plus Excel report downloads for attendance, violations, and character points.
+
+Still future:
+
+- Most disciplined student ranking polish.
+- Direct print layouts beyond PDF.
+- Heavier analytics/charts if stakeholder requests after pilot.
+
+### 6.7 Still Out Of Scope Unless Stakeholder Requests
+
+- Mobile native app.
+- Multi-school/SaaS tenancy.
+- Payment/SPP module.
+- Dapodik sync.
+- Public API for third-party integrations.
+- Online deployment as default requirement.
+
+## 7. Success Metrics
+
+MVP accepted when all criteria pass:
+
+1. Admin can create roles/users and login as each role.
+2. Admin can import at least 500 students from Excel template with row-level validation feedback.
+3. Guru can submit daily student attendance for 30 students in under 5 minutes on 1366x768 screen.
+4. System blocks duplicate attendance submission for same class/date unless Admin/BK correction mode is used.
+5. BK can validate violation and student's semester points update immediately.
+6. PDF reports generate in under 10 seconds for one class-month with up to 40 students.
+7. Dashboard loads in under 2 seconds on LAN with 1,000 students and 100 teachers.
+8. Backup database download succeeds and restore is tested by developer during handover.
+9. App works without internet on LAN when Cloudflare Tunnel is disabled.
+10. Chrome and Edge latest render all MVP pages without layout break at 1366x768.
+
+## 8. Permission Matrix
+
+Current staff MVP roles remain staff-focused, and M6 adds Wali Murid as a limited child-only reporting role.
+
+| Permission | Admin Sekolah | Guru Kelas | BK/Walas | Kepala Sekolah | Wali Murid |
+|---|---:|---:|---:|---:|---:|
+| Kelola semua data | Yes | No | No | No | No |
+| Kelola data siswa | Yes | No | View/limited | View only | Own child only |
+| Kelola data guru | Yes | No | No | View only | No |
+| Kelola kelas | Yes | No | No | View only | No |
+| Kelola user | Yes | No | No | No | No |
+| Kelola school settings | Yes | No | No | No | No |
+| Kelola jenis pelanggaran | Yes | No | Yes | No | No |
+| Input absensi siswa | Yes | Yes | Yes/limited | No | No |
+| Koreksi absensi siswa terkunci | Yes | No | Yes | No | No |
+| Input absensi guru | Yes | Yes, if assigned | No | No | No |
+| Koreksi absensi guru terkunci | Yes | No | No | No | No |
+| Input pelanggaran | Yes | Yes | Yes | No | No |
+| Validasi pelanggaran | Yes | No | Yes | No | No |
+| Pembinaan siswa | Yes | No | Yes | View report | View child report |
+| Lihat dashboard monitoring | Yes | Limited | Yes | Yes | Own child only |
+| Lihat semua laporan | Yes | No | Yes | Yes | No |
+| Cetak laporan PDF | Yes | Yes, limited | Yes | Yes | Own child web report only |
+| Kirim WhatsApp | Roadmap | Roadmap | Roadmap | No | Receive only, roadmap |
+| Poin Karakter | Roadmap | Roadmap | Roadmap | View roadmap | Own child only, roadmap |
+| Backup database | Yes | No | No | No | No |
+
+## 9. Acceptance Criteria By Module
+
+### 9.1 Auth
+
+- Login rejects wrong password.
+- Login redirects user to dashboard based on role.
+- Logout invalidates session.
+- Non-admin cannot access user management URL.
+- Non-BK cannot validate violation URL.
+- Activity log records login and logout.
+
+### 9.2 Student Master
+
+- `nis` required and unique among all students.
+- `nisn` optional but unique when present.
+- `nama_lengkap`, `kelas_id`, `jenis_kelamin`, `status` required.
+- Photo upload accepts JPG/PNG/WebP only, max 2 MB.
+- Inactive students remain in history but excluded from daily attendance default list.
+
+### 9.3 Teacher Master
+
+- `nama_lengkap`, `jabatan`, `status` required.
+- `nip` optional but unique when present.
+- Inactive teachers excluded from daily teacher attendance default list.
+
+### 9.4 Excel Import
+
+- Template download contains required headers.
+- Import validates every row before insert.
+- If any row invalid, system shows row number and reason.
+- Import does not create duplicates for existing NIS.
+- Successful import creates activity log with total rows imported.
+
+### 9.5 Student Attendance
+
+- User selects class and date.
+- System shows active students in selected class.
+- Default status is Hadir.
+- Terlambat can include note.
+- Submit creates one attendance record per active student.
+- Second submit for same class/date blocked unless correction mode.
+- Monthly recap shows H/T/I/S/A count per student.
+
+### 9.6 Teacher Attendance
+
+- User selects date.
+- System shows active teachers.
+- Default status is Hadir.
+- Submit creates one attendance record per active teacher.
+- Monthly recap shows H/I/S/A count per teacher.
+
+### 9.7 Violations
+
+- User selects student, violation type, date, note, optional evidence.
+- Point copied from selected violation type when created.
+- New violation status is Pending.
+- Pending violation does not affect point total.
+- Validated violation affects semester total.
+- Rejected violation remains in history but not counted.
+- Threshold label shown on student profile.
+
+### 9.8 Reports
+
+- All reports include school letterhead.
+- PDF opens/downloads from browser.
+- Student attendance report can filter by class/month.
+- Teacher attendance report can filter by month.
+- Violation report can filter by class/student/semester.
+- Parent-call letter can be generated for student crossing threshold.
+
+### 9.9 Backup
+
+- Admin can click backup button.
+- Browser downloads `.zip` or `.sql` file.
+- File name includes app name and timestamp.
+- Backup action logged.
+
+## 10. Implementation Task Checklist
+
+- [x] Confirm final app name with stakeholder before UI branding.
+- [x] Bootstrap Laravel/Inertia/Vue project.
+- [x] Install Spatie Permission, Excel, DomPDF, and custom activity logs.
+- [x] Implement database schema from `docs/plans/02-erd-database.md`.
+- [x] Implement backend modules from `docs/plans/05-backend-plan.md`.
+- [x] Implement frontend screens from `docs/plans/06-frontend-plan.md`.
+- [x] Implement Docker and deployment steps from `docs/plans/07-deployment-plan.md` for local/dev prep.
+- [x] Execute phased delivery from `docs/plans/04-development-plan.md` through local M5 prep.
+- [x] Map original client brief to current MVP scope and post-MVP roadmap items.
+
+**Implementation note:** M0-M5 local implementation, tests, build, reports, backup, restore smoke, and handover docs are complete. School-PC physical install, LAN device test, real admin password setup, pilot data import, and staff training remain site tasks.
+
+## 11. Reference Legacy Repo Usage
+
+Legacy folder `absensi-sekolah-qr-code-master` may be used only as reference for:
+
+- QR attendance UX ideas for v2.
+- Attendance recap report layout ideas.
+- Backup/restore menu idea.
+
+Do not copy its risky implementations directly:
+
+- Disabled CSRF.
+- Raw shell backup commands.
+- Raw SQL string joins.
+- Static QR token attendance.
+- CodeIgniter architecture.
+

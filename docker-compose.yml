@@ -1,0 +1,66 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/app/Dockerfile
+    container_name: cahaya_sunnah_app
+    restart: unless-stopped
+    working_dir: /var/www/html
+    volumes:
+      - ./:/var/www/html
+      - vendor_data:/var/www/html/vendor
+      - node_modules_data:/var/www/html/node_modules
+    depends_on:
+      - mysql
+      - redis
+    networks:
+      - cahaya_sunnah
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: cahaya_sunnah_nginx
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8011}:80"
+    volumes:
+      - ./:/var/www/html
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - app
+    networks:
+      - cahaya_sunnah
+
+  mysql:
+    image: mysql:8.4
+    container_name: cahaya_sunnah_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-cahaya_sunnah}
+      MYSQL_USER: ${DB_USERNAME:-cahaya_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-secret}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root_secret}
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - cahaya_sunnah
+
+  redis:
+    image: redis:7-alpine
+    container_name: cahaya_sunnah_redis
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+    networks:
+      - cahaya_sunnah
+
+networks:
+  cahaya_sunnah:
+    driver: bridge
+
+volumes:
+  mysql_data:
+  redis_data:
+  vendor_data:
+  node_modules_data:

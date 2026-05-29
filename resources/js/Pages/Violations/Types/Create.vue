@@ -1,0 +1,7 @@
+<script setup lang="ts">
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import { Head, useForm } from '@inertiajs/vue3';
+const form = useForm({ category: 'ringan', name: '', points: 5, status: 'active', sort_order: 0 });
+const submit = () => form.post(route('violation-types.store'));
+</script>
+<template><Head title="Tambah Jenis Pelanggaran" /><AuthenticatedLayout><template #header><h1 class="text-xl font-semibold text-gray-900">Tambah Jenis Pelanggaran</h1></template><form @submit.prevent="submit" class="max-w-2xl space-y-4 rounded bg-white p-6 shadow"><label class="block text-sm">Kategori<select v-model="form.category" class="mt-1 w-full rounded border-gray-300"><option value="ringan">Ringan</option><option value="sedang">Sedang</option><option value="berat">Berat</option></select></label><label class="block text-sm">Nama<input v-model="form.name" class="mt-1 w-full rounded border-gray-300" /></label><label class="block text-sm">Poin<input v-model="form.points" type="number" class="mt-1 w-full rounded border-gray-300" /></label><label class="block text-sm">Status<select v-model="form.status" class="mt-1 w-full rounded border-gray-300"><option value="active">Aktif</option><option value="inactive">Nonaktif</option></select></label><label class="block text-sm">Urutan<input v-model="form.sort_order" type="number" class="mt-1 w-full rounded border-gray-300" /></label><button class="rounded bg-indigo-600 px-4 py-2 text-sm text-white" :disabled="form.processing">Simpan</button></form></AuthenticatedLayout></template>
