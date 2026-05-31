@@ -42,6 +42,7 @@ class StudentViolationController extends Controller
             'filters' => $request->only('status', 'student_id'),
             'thresholds' => ViolationThreshold::query()->orderBy('sort_order')->get(['points', 'label']),
             'activeSemesterId' => $semester?->id,
+            'canSendWhatsApp' => $request->user()->can('whatsapp.send'),
         ]);
     }
 

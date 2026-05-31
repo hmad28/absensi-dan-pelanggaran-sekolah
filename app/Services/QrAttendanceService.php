@@ -98,6 +98,12 @@ class QrAttendanceService
     private function recordScan(User $user, Student $student, string $date, string $scanType, bool $forceUpdate = false): StudentAttendance
     {
         return DB::transaction(function () use ($user, $student, $date, $scanType, $forceUpdate): StudentAttendance {
+            $holiday = app(AttendanceCalendarService::class)->holidayFor($date);
+
+            if ($holiday) {
+                throw ValidationException::withMessages(['date' => 'Tanggal ini adalah hari libur: '.$holiday->name.'. Absensi tidak dicatat.']);
+            }
+
             $present = AttendanceStatus::query()->where('code', 'H')->firstOrFail();
             $late = AttendanceStatus::query()->where('code', 'T')->first();
             $now = now();

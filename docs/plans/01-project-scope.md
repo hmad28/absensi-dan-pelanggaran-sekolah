@@ -157,6 +157,7 @@ Success condition for future phase:
 - Submit lock after finalization.
 - Admin/BK correction after submit.
 - Monthly recap by class and teacher.
+- Academic calendar holidays: active holiday dates do not count missing scans as Alpha and QR student scan is rejected on those dates.
 
 ### 5.4 Violations
 

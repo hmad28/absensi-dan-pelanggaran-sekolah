@@ -34,7 +34,7 @@ onMounted(() => {
         </template>
 
         <div class="space-y-5">
-            <section class="overflow-hidden rounded-[2rem] bg-[#1A1D20] text-white shadow-xl shadow-slate-200">
+            <section class="overflow-hidden rounded-[2rem] bg-[#1A1D20] text-white shadow-xl shadow-slate-200 dark:border dark:border-slate-800 dark:shadow-black/40">
                 <div class="grid gap-6 p-6 lg:grid-cols-[1fr_auto] lg:items-center">
                     <div>
                         <span class="inline-flex items-center gap-2 rounded-full bg-[#99CC33]/20 px-3 py-1 text-xs font-bold uppercase tracking-[0.16em] text-[#99CC33]">
@@ -50,7 +50,22 @@ onMounted(() => {
             </section>
 
             <section class="app-card p-5">
-                <div class="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+                <div class="grid gap-3 border-b border-slate-100 pb-5 dark:border-slate-800 lg:grid-cols-3">
+                    <div class="rounded-2xl bg-slate-50 p-4 dark:bg-slate-800/80">
+                        <p class="text-xs font-bold uppercase tracking-[0.16em] text-[#FF5A1E]">1. Dari sumber</p>
+                        <p class="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">Buka detail absensi atau pelanggaran, lalu pilih tombol kirim WhatsApp kalau tersedia.</p>
+                    </div>
+                    <div class="rounded-2xl bg-slate-50 p-4 dark:bg-slate-800/80">
+                        <p class="text-xs font-bold uppercase tracking-[0.16em] text-[#FF5A1E]">2. Preview</p>
+                        <p class="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">Cek isi pesan dan nomor wali. Klik <b>Catat & Buka WhatsApp</b> untuk membuat riwayat.</p>
+                    </div>
+                    <div class="rounded-2xl bg-slate-50 p-4 dark:bg-slate-800/80">
+                        <p class="text-xs font-bold uppercase tracking-[0.16em] text-[#FF5A1E]">3. Kirim manual</p>
+                        <p class="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">WhatsApp terbuka di tab baru. Staf tetap harus menekan tombol kirim di WhatsApp.</p>
+                    </div>
+                </div>
+
+                <div class="mt-5 flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
                     <div>
                         <h2 class="text-lg font-bold text-slate-900">Riwayat pesan</h2>
                         <p class="mt-1 text-sm text-slate-500">Status <b>prepared</b> berarti link WhatsApp sudah dibuat, bukan bukti pesan terkirim.</p>
@@ -65,7 +80,7 @@ onMounted(() => {
                     </label>
                 </div>
 
-                <div class="mt-5 hidden overflow-hidden rounded-2xl border border-slate-100 lg:block">
+                <div class="mt-5 hidden overflow-hidden rounded-2xl border border-slate-100 dark:border-slate-800 lg:block">
                     <table class="app-table">
                         <thead>
                             <tr>
@@ -89,8 +104,8 @@ onMounted(() => {
                                     <div>{{ item.recipient_name ?? '-' }}</div>
                                     <div class="text-xs text-slate-500">{{ item.recipient_phone }}</div>
                                 </td>
-                                <td><span class="app-badge bg-emerald-50 text-emerald-700">{{ item.message_type }}</span></td>
-                                <td><span class="app-badge bg-amber-50 text-amber-700">{{ item.status }}</span></td>
+                                <td><span class="app-badge bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">{{ item.message_type }}</span></td>
+                                <td><span class="app-badge bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">{{ item.status }}</span></td>
                                 <td>{{ item.sender?.name ?? '-' }}</td>
                                 <td class="text-right"><a :href="item.handoff_url" target="_blank" rel="noopener noreferrer" class="app-button-secondary inline-flex items-center gap-2"><Icon name="send" class="h-4 w-4" /> Buka</a></td>
                             </tr>
@@ -100,13 +115,13 @@ onMounted(() => {
                 </div>
 
                 <div class="mt-5 space-y-3 lg:hidden">
-                    <article v-for="item in messages.data" :key="item.id" class="mobile-list-card">
+                    <article v-for="item in messages.data" :key="item.id" class="mobile-list-card dark:border-slate-800 dark:bg-slate-900">
                         <div class="flex items-start justify-between gap-3">
                             <div>
                                 <p class="font-bold text-slate-900">{{ item.student?.full_name ?? '-' }}</p>
                                 <p class="text-xs text-slate-500">{{ item.recipient_phone }} · {{ formatDate(item.created_at) }}</p>
                             </div>
-                            <span class="app-badge bg-amber-50 text-amber-700">{{ item.status }}</span>
+                            <span class="app-badge bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">{{ item.status }}</span>
                         </div>
                         <a :href="item.handoff_url" target="_blank" rel="noopener noreferrer" class="app-button-secondary mt-4 inline-flex w-full items-center justify-center gap-2"><Icon name="send" class="h-4 w-4" /> Buka WhatsApp</a>
                     </article>

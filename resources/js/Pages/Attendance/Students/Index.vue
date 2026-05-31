@@ -12,6 +12,10 @@ const props = defineProps<{
     attendances: any[];
     submitted: boolean;
     canManageQr: boolean;
+    canSendWhatsApp: boolean;
+    holiday: any | null;
+    lateCutoffPassed: boolean;
+    effectiveSchoolDay: boolean;
     filters: { class_id: string; date: string; status_id: string; scan_state: 'scanned' | 'unscanned' | 'all' };
 }>();
 
@@ -34,7 +38,14 @@ const correct = (attendance: any, index: number) => {
     }, { preserveScroll: true });
 };
 const time = (value?: string | null) => value ? new Date(value).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '-';
-const statusClass = (attendance: any) => attendance.status?.color ?? (attendance.scanned ? 'bg-slate-100 text-slate-700' : 'bg-rose-50 text-rose-700');
+const statusClass = (attendance: any) => {
+    if (attendance.status?.color) return attendance.status.color;
+    if (attendance.scanned) return 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300';
+    if (!props.effectiveSchoolDay) return 'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300';
+    if (!props.lateCutoffPassed) return 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300';
+    return 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300';
+};
+const statusLabel = (attendance: any) => attendance.status ? `${attendance.status.code} - ${attendance.status.name}` : attendance.scan_state_label;
 </script>
 
 <template>
@@ -53,9 +64,16 @@ const statusClass = (attendance: any) => attendance.status?.color ?? (attendance
                         <p class="mt-1 text-sm text-slate-500">Default menampilkan siswa yang sudah scan. Ubah ke Belum scan untuk mencari siswa yang belum absen.</p>
                     </div>
                     <div class="flex flex-wrap gap-2">
-                        <Link :href="route('attendance.students.qr.index', { class_id: form.class_id, date: form.date })" class="app-button-primary gap-2"><Icon name="qr-code" class="h-4 w-4" />QR Scanner</Link>
+                        <Link v-if="!holiday" :href="route('attendance.students.qr.index', { class_id: form.class_id, date: form.date })" class="app-button-primary gap-2"><Icon name="qr-code" class="h-4 w-4" />QR Scanner</Link>
+                        <span v-else class="app-button-secondary cursor-not-allowed opacity-60"><Icon name="qr-code" class="h-4 w-4" />QR Scanner libur</span>
                         <Link :href="route('attendance.students.recap')" class="app-button-secondary">Rekap</Link>
                     </div>
+                </div>
+                <div v-if="holiday" class="mt-5 rounded-2xl bg-sky-50 p-4 text-sm text-sky-800 dark:bg-sky-500/15 dark:text-sky-200">
+                    <b>Hari libur:</b> {{ holiday.name }}. Siswa yang belum scan tidak dihitung Alpha dan QR scanner ditolak untuk tanggal ini.
+                </div>
+                <div v-else-if="!lateCutoffPassed" class="mt-5 rounded-2xl bg-amber-50 p-4 text-sm text-amber-800 dark:bg-amber-500/15 dark:text-amber-200">
+                    Batas terlambat belum lewat. Siswa yang belum scan masih ditampilkan sebagai Belum scan, bukan Alpha.
                 </div>
                 <div class="mt-5 grid gap-3 md:grid-cols-[220px_180px_220px_180px_auto]">
                     <label class="text-sm font-semibold text-slate-700">Kelas<select v-model="form.class_id" class="app-input mt-2 w-full"><option value="">Semua kelas</option><option v-for="item in classes" :key="item.id" :value="item.id">{{ item.display_name }}</option></select></label>
@@ -79,7 +97,7 @@ const statusClass = (attendance: any) => attendance.status?.color ?? (attendance
                 <div v-if="!attendances.length" class="p-8 text-center">
                     <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-3xl bg-orange-50 text-[#FF5A1E]"><Icon name="qr-code" class="h-7 w-7" /></div>
                     <h3 class="mt-4 text-lg font-bold text-slate-900">Belum ada siswa terscan / tercatat</h3>
-                    <p class="mt-2 text-sm text-slate-500">Buka QR Scanner dari HP guru, lalu scan QR siswa. Baris absensi akan muncul otomatis di sini.</p>
+                    <p class="mt-2 text-sm text-slate-500">{{ holiday ? 'Tanggal ini hari libur, jadi siswa tidak dihitung Alpha.' : 'Buka QR Scanner dari HP guru, lalu scan QR siswa. Baris absensi akan muncul otomatis di sini.' }}</p>
                     <Link :href="route('attendance.students.qr.index', { class_id: form.class_id, date: form.date })" class="app-button-primary mt-5 inline-flex gap-2"><Icon name="qr-code" class="h-4 w-4" />Buka QR Scanner</Link>
                 </div>
 
@@ -93,15 +111,18 @@ const statusClass = (attendance: any) => attendance.status?.color ?? (attendance
                                 <p class="mt-1 text-xs text-emerald-700">Datang {{ time(attendance.arrival_time) }}</p>
                                 <p class="mt-1 text-xs text-sky-700">Pulang {{ time(attendance.departure_time) }}</p>
                             </div>
-                            <span class="app-badge" :class="statusClass(attendance)">{{ attendance.status ? `${attendance.status.code} - ${attendance.status.name}` : 'A - Alpha' }}</span>
+                            <span class="app-badge" :class="statusClass(attendance)">{{ statusLabel(attendance) }}</span>
                         </div>
                         <div class="mt-4 space-y-3 border-t border-slate-100 pt-3">
                             <template v-if="attendance.scanned">
                                 <label class="block text-sm font-semibold text-slate-700">Status<select v-model="correctionForms.rows[index].attendance_status_id" class="app-input mt-2 w-full" :disabled="!submitted"><option v-for="status in statuses" :key="status.id" :value="status.id">{{ status.code }} - {{ status.name }}</option></select></label>
                                 <label class="block text-sm font-semibold text-slate-700">Catatan<input v-model="correctionForms.rows[index].note" class="app-input mt-2 w-full" placeholder="Catatan opsional" :disabled="!submitted" /></label>
-                                <button v-if="submitted" type="button" @click="correct(attendance, index)" class="app-button-secondary w-full">Koreksi</button>
+                                <div class="grid gap-2 sm:grid-cols-2">
+                                    <button v-if="submitted" type="button" @click="correct(attendance, index)" class="app-button-secondary w-full">Koreksi</button>
+                                    <Link v-if="canSendWhatsApp" :href="route('whatsapp.attendance.preview', attendance.id)" class="app-button-primary w-full gap-2"><Icon name="send" class="h-4 w-4" />WhatsApp</Link>
+                                </div>
                             </template>
-                            <p v-else class="rounded-2xl bg-rose-50 p-3 text-sm font-semibold text-rose-700">Belum scan pada tanggal ini. Ditampilkan sebagai Alpha.</p>
+                            <p v-else class="rounded-2xl p-3 text-sm font-semibold" :class="statusClass(attendance)">{{ attendance.scan_state_label === 'Alpha' ? 'Belum scan pada tanggal ini. Ditampilkan sebagai Alpha.' : attendance.scan_state_label }}</p>
                         </div>
                     </div>
                 </div>
@@ -117,7 +138,13 @@ const statusClass = (attendance: any) => attendance.status?.color ?? (attendance
                                 <td>{{ time(attendance.departure_time) }}</td>
                                 <td><select v-if="attendance.scanned" v-model="correctionForms.rows[index].attendance_status_id" class="app-input min-w-36" :disabled="!submitted"><option v-for="status in statuses" :key="status.id" :value="status.id">{{ status.code }} - {{ status.name }}</option></select><span v-else class="app-badge" :class="statusClass(attendance)">{{ attendance.status ? `${attendance.status.code} - ${attendance.status.name}` : 'A - Alpha' }}</span></td>
                                 <td><input v-if="attendance.scanned" v-model="correctionForms.rows[index].note" class="app-input w-full min-w-48" placeholder="Catatan opsional" :disabled="!submitted" /><span v-else class="text-xs font-semibold text-slate-400">Belum ada catatan</span></td>
-                                <td class="text-right"><button v-if="submitted && attendance.scanned" type="button" @click="correct(attendance, index)" class="font-semibold text-indigo-600 hover:text-indigo-700">Koreksi</button><span v-else class="text-xs font-semibold text-slate-400">{{ attendance.scanned ? 'Scan QR' : 'Belum scan' }}</span></td>
+                                <td class="text-right">
+                                    <div v-if="attendance.scanned" class="flex justify-end gap-3">
+                                        <button v-if="submitted" type="button" @click="correct(attendance, index)" class="font-semibold text-indigo-600 hover:text-indigo-700 dark:text-indigo-300 dark:hover:text-indigo-200">Koreksi</button>
+                                        <Link v-if="canSendWhatsApp" :href="route('whatsapp.attendance.preview', attendance.id)" class="font-semibold text-[#FF5A1E] hover:text-orange-700 dark:text-orange-300 dark:hover:text-orange-200">WhatsApp</Link>
+                                    </div>
+                                    <span v-else class="text-xs font-semibold text-slate-400">Belum scan</span>
+                                </td>
                             </tr>
                         </tbody>
                     </table>

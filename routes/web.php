@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AcademicCalendarHolidayController;
 use App\Http\Controllers\Admin\SchoolClassController;
 use App\Http\Controllers\Admin\SchoolSettingController;
 use App\Http\Controllers\Admin\StudentController;
@@ -56,6 +57,10 @@ Route::middleware('auth')->group(function () {
     Route::resource('students', StudentController::class);
     Route::resource('teachers', TeacherController::class)->except(['show']);
     Route::resource('users', UserController::class)->except(['show']);
+    Route::resource('academic-calendar/holidays', AcademicCalendarHolidayController::class)
+        ->parameters(['holidays' => 'holiday'])
+        ->names('academic-calendar.holidays')
+        ->except(['show']);
 
     Route::get('attendance/students', [StudentAttendanceController::class, 'index'])->name('attendance.students.index');
     Route::post('attendance/students/finalize', [StudentAttendanceController::class, 'finalize'])->name('attendance.students.finalize');

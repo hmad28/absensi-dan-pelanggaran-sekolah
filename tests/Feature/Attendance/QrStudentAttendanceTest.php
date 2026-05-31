@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Attendance;
 
+use App\Models\AcademicCalendarHoliday;
 use App\Models\AcademicYear;
 use App\Models\AttendanceStatus;
 use App\Models\SchoolClass;
@@ -229,12 +230,14 @@ class QrStudentAttendanceTest extends TestCase
         );
     }
 
-    public function test_attendance_index_can_show_unscanned_students(): void
+    public function test_attendance_index_shows_unscanned_before_cutoff_without_alpha(): void
     {
         [$studentToken, $student] = $this->tokens();
         $class = $student->schoolClass;
         $unscanned = Student::factory()->create(['class_id' => $class->id, 'status' => 'active']);
         $guru = $this->guru();
+        SchoolSetting::factory()->create(['student_attendance_late_after' => '07:00']);
+        Carbon::setTestNow('2026-05-28 06:30:00');
 
         $this->actingAs($guru)->post(route('attendance.students.qr.scan'), [
             'student_token' => $studentToken,
@@ -249,20 +252,26 @@ class QrStudentAttendanceTest extends TestCase
         ]))->assertOk()->assertInertia(fn ($page) => $page
             ->component('Attendance/Students/Index')
             ->where('filters.scan_state', 'unscanned')
+            ->where('lateCutoffPassed', false)
             ->has('attendances', 1)
             ->where('attendances.0.student.id', $unscanned->id)
             ->where('attendances.0.scanned', false)
-            ->where('attendances.0.status.code', 'A')
+            ->where('attendances.0.status', null)
+            ->where('attendances.0.scan_state_label', 'Belum scan')
         );
+
+        Carbon::setTestNow();
     }
 
-    public function test_attendance_index_can_filter_unscanned_students_as_alpha(): void
+    public function test_attendance_index_can_filter_unscanned_students_as_alpha_after_cutoff(): void
     {
         [$studentToken, $student] = $this->tokens();
         $class = $student->schoolClass;
         $unscanned = Student::factory()->create(['class_id' => $class->id, 'status' => 'active']);
         $alphaStatus = AttendanceStatus::query()->where('code', 'A')->firstOrFail();
         $guru = $this->guru();
+        SchoolSetting::factory()->create(['student_attendance_late_after' => '07:00']);
+        Carbon::setTestNow('2026-05-28 07:20:00');
 
         $this->actingAs($guru)->post(route('attendance.students.qr.scan'), [
             'student_token' => $studentToken,
@@ -277,11 +286,15 @@ class QrStudentAttendanceTest extends TestCase
             'status_id' => $alphaStatus->id,
         ]))->assertOk()->assertInertia(fn ($page) => $page
             ->component('Attendance/Students/Index')
+            ->where('lateCutoffPassed', true)
             ->has('attendances', 1)
             ->where('attendances.0.student.id', $unscanned->id)
             ->where('attendances.0.scanned', false)
             ->where('attendances.0.status.code', 'A')
+            ->where('attendances.0.scan_state_label', 'Alpha')
         );
+
+        Carbon::setTestNow();
     }
 
     public function test_attendance_index_can_show_all_students_with_scan_state(): void
@@ -397,6 +410,57 @@ class QrStudentAttendanceTest extends TestCase
 
         $student->refresh();
         $this->assertNotSame(hash('sha256', $token), $student->qr_token_hash);
+    }
+
+    public function test_attendance_index_holiday_shows_unscanned_without_alpha(): void
+    {
+        [$studentToken, $student] = $this->tokens();
+        $class = $student->schoolClass;
+        $unscanned = Student::factory()->create(['class_id' => $class->id, 'status' => 'active']);
+        $guru = $this->guru();
+        Carbon::setTestNow('2026-05-28 08:00:00');
+        AcademicCalendarHoliday::create([
+            'date' => today()->toDateString(),
+            'name' => 'Libur sekolah',
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($guru)->get(route('attendance.students.index', [
+            'class_id' => $class->id,
+            'date' => today()->toDateString(),
+            'scan_state' => 'unscanned',
+        ]))->assertOk()->assertInertia(fn ($page) => $page
+            ->component('Attendance/Students/Index')
+            ->where('holiday.name', 'Libur sekolah')
+            ->where('effectiveSchoolDay', false)
+            ->has('attendances', 2)
+            ->where('attendances.0.scanned', false)
+            ->where('attendances.0.status', null)
+            ->where('attendances.0.scan_state_label', 'Hari libur')
+        );
+
+        Carbon::setTestNow();
+    }
+
+    public function test_qr_scan_on_holiday_is_rejected_without_creating_attendance(): void
+    {
+        [$studentToken] = $this->tokens();
+        $guru = $this->guru();
+        Carbon::setTestNow('2026-05-28 07:10:00');
+        AcademicCalendarHoliday::create([
+            'date' => today()->toDateString(),
+            'name' => 'Libur nasional',
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($guru)->from(route('attendance.students.qr.index'))->post(route('attendance.students.qr.scan'), [
+            'student_token' => $studentToken,
+            'date' => today()->toDateString(),
+            'scan_type' => 'arrival',
+        ])->assertRedirect(route('attendance.students.qr.index'))->assertSessionHasErrors('date');
+
+        $this->assertSame(0, StudentAttendance::count());
+        Carbon::setTestNow();
     }
 
     public function test_wali_murid_cannot_access_scanner(): void

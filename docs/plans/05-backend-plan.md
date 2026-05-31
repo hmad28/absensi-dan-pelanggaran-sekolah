@@ -18,7 +18,7 @@
 4. Every report query must avoid N+1.
 5. Never interpolate request input into raw SQL or shell command.
 6. Never trust uploaded file extension alone.
-7. Keep unapproved v2 features out; Wali Murid portal, WhatsApp handoff, and QR attendance are implemented only where explicitly marked M6-M8.
+7. Keep unapproved v2 features out; Wali Murid portal, WhatsApp handoff, QR attendance, and academic calendar holidays are implemented only where explicitly marked.
 
 ## 2. Packages
 
@@ -128,6 +128,10 @@ public function create(User $user): bool
     return $user->can('students.create');
 }
 ```
+
+## 4.4 Academic Calendar Permission
+
+Add `academic-calendar.manage` for Admin Sekolah. This permission protects holiday CRUD and controls the Kalender Akademik navigation item.
 
 ## 5. Master Data Backend
 

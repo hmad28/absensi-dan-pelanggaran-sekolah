@@ -26,6 +26,7 @@ class RolePermissionSeeder extends Seeder
             'classes.manage',
             'users.manage',
             'settings.manage',
+            'academic-calendar.manage',
             'attendance.students.input',
             'attendance.students.correct',
             'attendance.teachers.input',

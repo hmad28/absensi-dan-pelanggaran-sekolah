@@ -58,9 +58,10 @@ Laporan & Cetak
 Pengaturan
 Backup
 User
+Kalender Akademik
 ```
 
-Client brief target menu also includes `Kirim WhatsApp`, QR attendance, and `Poin Karakter`; WhatsApp was added in M7, QR attendance in M8, and Poin Karakter in M9.
+Client brief target menu also includes `Kirim WhatsApp`, QR attendance, `Poin Karakter`, and Kalender Akademik; WhatsApp was added in M7, QR attendance in M8, Poin Karakter in M9, and holiday calendar after attendance cutoff refinement.
 
 Responsive rule:
 

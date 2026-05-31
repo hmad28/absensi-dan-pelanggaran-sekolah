@@ -12,7 +12,7 @@ Aplikasi administrasi sekolah untuk mengelola absensi siswa berbasis QR, pelangg
   - scan QR langsung membuat/memperbarui data absensi,
   - duplicate scan memberi pilihan update waktu terbaru,
   - QR siswa stabil setelah dibuat dan hanya berubah jika user sengaja buat ulang.
-- **Status absensi**: Hadir, Terlambat, Alpha, filter sudah scan/belum scan/semua.
+- **Status absensi**: Hadir, Terlambat, Alpha, filter sudah scan/belum scan/semua; siswa belum scan baru dianggap Alpha setelah batas terlambat lewat pada hari efektif.
 - **Pelanggaran siswa**: input, validasi, dan poin otomatis untuk scan terlambat.
 - **Poin karakter** untuk mencatat perilaku positif siswa.
 - **Laporan murid**:
@@ -22,6 +22,7 @@ Aplikasi administrasi sekolah untuk mengelola absensi siswa berbasis QR, pelangg
   - detail siswa menampilkan absensi, pelanggaran, poin karakter, dan ringkasan poin.
 - **Laporan cetak/export** untuk absensi, pelanggaran, karakter, dan surat panggilan orang tua.
 - **Notifikasi dan WhatsApp** untuk kebutuhan komunikasi sekolah.
+- **Kalender Akademik** untuk menandai hari libur agar tidak dihitung Alpha dan QR scanner ditolak pada tanggal libur.
 - **Backup** data aplikasi.
 
 ## Tech stack
@@ -123,6 +124,8 @@ php artisan db:seed --class=RolePermissionSeeder
 6. Guru scan QR siswa.
 7. Data absensi masuk otomatis ke `/attendance/students`.
 8. Jika siswa scan terlambat, status menjadi terlambat dan poin pelanggaran otomatis dibuat.
+9. Siswa belum scan tampil sebagai **Belum scan** sebelum batas terlambat lewat, lalu tampil sebagai **Alpha** setelah batas lewat pada hari efektif.
+10. Jika tanggal masuk Kalender Akademik sebagai hari libur aktif, siswa tidak dihitung Alpha dan scan QR ditolak.
 
 Catatan: QR siswa tidak dibuat ulang saat halaman QR dibuka. QR hanya berubah jika user klik **Buat ulang QR** dan mengonfirmasi.
 

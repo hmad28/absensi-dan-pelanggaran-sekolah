@@ -25,6 +25,7 @@
 - Backup: buat dan unduh backup database.
 - User: kelola akun dan role staf/wali murid.
 - Pengaturan: isi identitas sekolah untuk kop laporan.
+- Kalender Akademik: kelola hari libur agar absensi tidak salah menghitung Alpha.
 - Laporan Anak: menu khusus Wali Murid untuk melihat laporan anak yang terhubung.
 
 Menu dari brief client yang sudah aktif setelah M10:
@@ -84,16 +85,28 @@ Login demo Wali Murid setelah seeder dijalankan:
 4. Periksa pesan error baris jika file tidak valid.
 5. Pastikan siswa masuk kelas yang benar. Label kelas tampil dari gabungan tingkat dan ruang, misalnya `Kelas 1A` atau `Kelas 7 Abu Bakar`.
 
+## Kelola Kalender Akademik
+
+1. Login sebagai Admin.
+2. Buka Kalender Akademik.
+3. Klik Tambah Libur.
+4. Isi tanggal, nama libur, deskripsi opsional, dan status Aktif.
+5. Tanggal libur aktif tidak menghitung siswa belum scan sebagai Alpha.
+6. QR scanner akan menolak absensi pada tanggal libur aktif.
+7. Ubah status ke Nonaktif jika tanggal tersebut kembali menjadi hari efektif.
+
 ## Input absensi
 
 1. Buka Absensi Siswa atau Absensi Guru.
 2. Untuk Absensi Siswa, pilih tanggal, kelas jika perlu, status, dan filter scan.
 3. Default filter Scan adalah Sudah scan, sehingga daftar awal menampilkan siswa yang sudah discan/tercatat.
 4. Ubah filter Scan ke Belum scan untuk melihat siswa aktif yang belum punya absensi pada tanggal tersebut, atau Semua untuk melihat roster lengkap.
-5. Guru scan QR siswa dari HP/browser melalui QR Scanner.
-6. Baris siswa muncul otomatis berisi jam datang/pulang, status, dan catatan terlambat jika melewati batas.
-7. Klik Kunci / Finalisasi Absensi setelah scan selesai.
-8. Jika sudah terkunci dan perlu revisi, gunakan koreksi sesuai hak akses.
+5. Sebelum batas terlambat lewat, siswa belum scan tampil sebagai Belum scan; setelah batas lewat pada hari efektif, tampil sebagai Alpha.
+6. Jika tanggal adalah hari libur aktif di Kalender Akademik, siswa belum scan tidak dihitung Alpha dan QR scanner ditolak.
+7. Guru scan QR siswa dari HP/browser melalui QR Scanner.
+8. Baris siswa muncul otomatis berisi jam datang/pulang, status, dan catatan terlambat jika melewati batas.
+9. Klik Kunci / Finalisasi Absensi setelah scan selesai.
+10. Jika sudah terkunci dan perlu revisi, gunakan koreksi sesuai hak akses.
 
 Notifikasi in-app akan dibuat untuk status Alpha; pengiriman WhatsApp/email otomatis masih roadmap.
 

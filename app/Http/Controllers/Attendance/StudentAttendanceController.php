@@ -12,6 +12,7 @@ use App\Models\AttendanceStatus;
 use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Models\StudentAttendance;
+use App\Services\AttendanceCalendarService;
 use App\Services\SchoolNotificationService;
 use App\Support\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
@@ -21,7 +22,7 @@ use Inertia\Response;
 
 class StudentAttendanceController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, AttendanceCalendarService $calendar): Response
     {
         abort_unless($request->user()->can('attendance.students.input'), 403);
 
@@ -32,6 +33,9 @@ class StudentAttendanceController extends Controller
         $scanState = in_array($scanState, ['scanned', 'unscanned', 'all'], true) ? $scanState : 'scanned';
         $schoolClass = $classId ? SchoolClass::query()->with('academicLevel:id,name,numeric_value')->find($classId) : null;
         $alpha = AttendanceStatus::query()->where('code', 'A')->first();
+        $holiday = $calendar->holidayFor($date);
+        $lateCutoffPassed = $calendar->hasLateCutoffPassed($date);
+        $effectiveSchoolDay = ! $holiday;
 
         $attendanceByStudent = StudentAttendance::query()
             ->with(['status:id,code,name,color'])
@@ -46,15 +50,19 @@ class StudentAttendanceController extends Controller
             ->when($schoolClass, fn ($query) => $query->where('class_id', $schoolClass->id))
             ->orderBy('full_name')
             ->get(['id', 'full_name', 'nis', 'class_id'])
-            ->map(function (Student $student) use ($attendanceByStudent, $alpha) {
+            ->map(function (Student $student) use ($attendanceByStudent, $alpha, $effectiveSchoolDay, $holiday, $lateCutoffPassed) {
                 $attendance = $attendanceByStudent->get($student->id);
-                $status = $attendance?->status ?? $alpha;
+                $scanned = (bool) $attendance;
+                $countsAsAlpha = ! $scanned && $effectiveSchoolDay && $lateCutoffPassed;
+                $status = $attendance?->status ?? ($countsAsAlpha ? $alpha : null);
 
                 return [
                     'id' => $attendance?->id ?? 'student-'.$student->id,
                     'student' => $student,
-                    'scanned' => (bool) $attendance,
-                    'attendance_status_id' => $attendance?->attendance_status_id ?? $alpha?->id,
+                    'scanned' => $scanned,
+                    'counts_as_alpha' => $countsAsAlpha,
+                    'scan_state_label' => $scanned ? 'Sudah scan' : ($holiday ? 'Hari libur' : ($lateCutoffPassed ? 'Alpha' : 'Belum scan')),
+                    'attendance_status_id' => $attendance?->attendance_status_id ?? ($countsAsAlpha ? $alpha?->id : null),
                     'arrival_time' => $attendance?->arrival_time,
                     'departure_time' => $attendance?->departure_time,
                     'status' => $status,
@@ -79,6 +87,10 @@ class StudentAttendanceController extends Controller
             ],
             'submitted' => $schoolClass ? AttendanceClassSubmission::where('class_id', $schoolClass->id)->where('date', $date)->exists() : false,
             'canManageQr' => $request->user()->can('attendance.qr.manage'),
+            'canSendWhatsApp' => $request->user()->can('whatsapp.send'),
+            'holiday' => $holiday,
+            'lateCutoffPassed' => $lateCutoffPassed,
+            'effectiveSchoolDay' => $effectiveSchoolDay,
         ]);
     }
 

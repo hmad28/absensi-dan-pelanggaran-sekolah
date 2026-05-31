@@ -42,6 +42,7 @@ Soft delete tables:
 - `teachers`
 - `classes`
 - `violation_types`
+- `academic_calendar_holidays`
 - `users`
 
 Do not soft delete operational logs:
@@ -223,7 +224,29 @@ Rules:
 - App keeps exactly one active settings record in MVP.
 - If no logo uploaded, reports show text-only letterhead.
 
-## 3.4 `academic_years`
+## 3.4 `academic_calendar_holidays`
+
+Purpose: mark non-effective school dates so attendance does not count unscanned students as Alpha.
+
+Columns:
+
+| Column | Type | Constraints | Notes |
+|---|---|---|---|
+| id | uuid | primary | Holiday ID |
+| date | date | unique, not null | Non-effective school date |
+| name | varchar(150) | not null | Holiday/event name |
+| description | text | nullable | Optional note |
+| status | varchar(20) | default `active` | active/inactive |
+| created_at | timestamp | not null | Laravel default |
+| updated_at | timestamp | not null | Laravel default |
+| deleted_at | timestamp | nullable | Soft delete |
+
+Rules:
+
+- Active holiday dates do not synthesize Alpha for missing student scans.
+- QR student scan is rejected on active holiday dates.
+
+## 3.5 `academic_years`
 
 Purpose: group semesters and historical reports.
 

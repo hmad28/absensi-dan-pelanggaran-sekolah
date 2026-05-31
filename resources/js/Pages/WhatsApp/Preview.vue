@@ -27,7 +27,7 @@ const prepare = () => router.post(props.prepareRoute);
             <section class="app-card p-5">
                 <div class="flex items-start justify-between gap-4">
                     <div>
-                        <span class="app-badge bg-[#99CC33]/15 text-[#1A1D20]">{{ sourceType }}</span>
+                        <span class="app-badge bg-[#99CC33]/15 text-[#1A1D20] dark:bg-[#99CC33]/20 dark:text-[#99CC33]">{{ sourceType }}</span>
                         <h2 class="mt-3 text-xl font-black text-slate-900">{{ student.full_name }}</h2>
                         <p class="mt-1 text-sm text-slate-500">{{ student.class_name }} · NIS {{ student.nis }}</p>
                     </div>
@@ -35,15 +35,15 @@ const prepare = () => router.post(props.prepareRoute);
                 </div>
 
                 <dl class="mt-5 grid gap-3 sm:grid-cols-2">
-                    <div class="rounded-2xl bg-slate-50 p-4">
+                    <div class="rounded-2xl bg-slate-50 p-4 dark:bg-slate-800">
                         <dt class="text-xs font-bold uppercase tracking-[0.16em] text-slate-400">Wali</dt>
                         <dd class="mt-1 font-semibold text-slate-900">{{ preview.recipient_name ?? student.guardian_name ?? '-' }}</dd>
                     </div>
-                    <div class="rounded-2xl bg-slate-50 p-4">
+                    <div class="rounded-2xl bg-slate-50 p-4 dark:bg-slate-800">
                         <dt class="text-xs font-bold uppercase tracking-[0.16em] text-slate-400">Nomor WhatsApp</dt>
                         <dd class="mt-1 font-semibold text-slate-900">{{ preview.recipient_phone }}</dd>
                     </div>
-                    <div v-for="(value, key) in summary" :key="key" class="rounded-2xl bg-slate-50 p-4">
+                    <div v-for="(value, key) in summary" :key="key" class="rounded-2xl bg-slate-50 p-4 dark:bg-slate-800">
                         <dt class="text-xs font-bold uppercase tracking-[0.16em] text-slate-400">{{ key }}</dt>
                         <dd class="mt-1 font-semibold text-slate-900">{{ value ?? '-' }}</dd>
                     </div>

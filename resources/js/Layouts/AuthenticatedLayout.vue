@@ -4,7 +4,7 @@ import Icon from '@/Components/App/Icon.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import DropdownLink from '@/Components/DropdownLink.vue';
 import { Link, usePage } from '@inertiajs/vue3';
-import { computed, onMounted, ref } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 
 const page = usePage();
 const user = computed(() => (page.props.auth as any).user);
@@ -15,6 +15,24 @@ const can = (permission: string) => permissions.value.has(permission);
 const hasRole = (role: string) => ((user.value?.roles ?? []) as string[]).includes(role);
 const mobileMenuOpen = ref(false);
 const darkMode = ref(false);
+const sidebarRef = ref<HTMLElement | null>(null);
+const mobileMenuRef = ref<HTMLElement | null>(null);
+const sidebarScrollKey = 'cs.sidebar.scrollTop';
+const mobileMenuScrollKey = 'cs.mobileMenu.scrollTop';
+
+const rememberScroll = (key: string, element: HTMLElement | null) => {
+    if (element) {
+        sessionStorage.setItem(key, String(element.scrollTop));
+    }
+};
+
+const restoreScroll = (key: string, element: HTMLElement | null) => {
+    if (!element) {
+        return;
+    }
+
+    element.scrollTop = Number(sessionStorage.getItem(key) ?? 0);
+};
 
 const applyTheme = () => {
     document.documentElement.classList.toggle('dark', darkMode.value);
@@ -29,6 +47,15 @@ const toggleTheme = () => {
 onMounted(() => {
     darkMode.value = localStorage.getItem('theme') === 'dark';
     applyTheme();
+    nextTick(() => restoreScroll(sidebarScrollKey, sidebarRef.value));
+});
+
+onUnmounted(() => rememberScroll(sidebarScrollKey, sidebarRef.value));
+
+watch(mobileMenuOpen, (open) => {
+    if (open) {
+        nextTick(() => restoreScroll(mobileMenuScrollKey, mobileMenuRef.value));
+    }
 });
 
 const navGroups = computed(() => [
@@ -69,6 +96,7 @@ const navGroups = computed(() => [
             { label: 'Backup', shortLabel: 'Backup', href: route('backup.index'), active: route().current('backup.*'), show: can('backup.download'), icon: 'database-backup' },
             { label: 'User', shortLabel: 'User', href: route('users.index'), active: route().current('users.*'), show: can('users.manage'), icon: 'user-cog' },
             { label: 'Pengaturan', shortLabel: 'Setting', href: route('settings.edit'), active: route().current('settings.*'), show: can('settings.manage'), icon: 'settings' },
+            { label: 'Kalender Akademik', shortLabel: 'Kalender', href: route('academic-calendar.holidays.index'), active: route().current('academic-calendar.*'), show: can('academic-calendar.manage'), icon: 'calendar-days' },
         ],
     },
 ]);
@@ -91,7 +119,7 @@ const activeMobilePage = computed(() => visibleNavGroups.value.flatMap((group) =
 
 <template>
     <div class="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 lg:flex">
-        <aside class="hidden border-r border-white/10 bg-[#1A1D20] text-white lg:sticky lg:top-0 lg:block lg:h-screen lg:w-72 lg:overflow-y-auto">
+        <aside ref="sidebarRef" class="hidden border-r border-white/10 bg-[#1A1D20] text-white lg:sticky lg:top-0 lg:block lg:h-screen lg:w-72 lg:overflow-y-auto" @scroll.passive="rememberScroll(sidebarScrollKey, sidebarRef)">
             <div class="px-6 py-6">
                 <Link :href="route('dashboard')" class="flex items-center gap-3">
                     <span class="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FF5A1E] to-[#99CC33] text-lg font-black text-white shadow-lg shadow-black/30">CS</span>
@@ -111,6 +139,7 @@ const activeMobilePage = computed(() => visibleNavGroups.value.flatMap((group) =
                         v-for="item in group.items.filter((item) => item.show)"
                         :key="item.label"
                         :href="item.href"
+                        preserve-scroll
                         class="flex items-center justify-between rounded-2xl px-3 py-2.5 text-sm font-semibold transition"
                         :class="item.active ? 'bg-[#FF5A1E] text-white shadow-sm shadow-orange-950/30' : 'text-slate-300 hover:bg-white/10 hover:text-white'"
                     >
@@ -130,16 +159,16 @@ const activeMobilePage = computed(() => visibleNavGroups.value.flatMap((group) =
                 <Link :href="route('dashboard')" class="flex min-w-0 items-center gap-3">
                     <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FF5A1E] to-[#99CC33] text-sm font-black text-white shadow-lg shadow-orange-200">CS</span>
                     <span class="min-w-0">
-                        <span class="block truncate text-sm font-bold text-slate-900">Cahaya Sunnah</span>
-                        <span class="block truncate text-xs text-slate-500">{{ activeMobilePage?.label ?? 'Dashboard' }}</span>
+                        <span class="block truncate text-sm font-bold text-slate-900 dark:text-slate-100">Cahaya Sunnah</span>
+                        <span class="block truncate text-xs text-slate-500 dark:text-slate-400">{{ activeMobilePage?.label ?? 'Dashboard' }}</span>
                     </span>
                 </Link>
-                <button type="button" class="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200 bg-white text-sm font-bold text-[#FF5A1E] shadow-sm" aria-label="Buka menu" @click="mobileMenuOpen = true">
+                <button type="button" class="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200 bg-white text-sm font-bold text-[#FF5A1E] shadow-sm dark:border-slate-700 dark:bg-slate-900" aria-label="Buka menu" @click="mobileMenuOpen = true">
                     {{ user?.name?.charAt(0) ?? 'U' }}
                 </button>
             </header>
 
-            <header class="sticky top-0 z-20 hidden border-b border-slate-200/80 bg-white/90 backdrop-blur lg:block">
+            <header class="sticky top-0 z-20 hidden border-b border-slate-200/80 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90 lg:block">
                 <div class="flex min-h-20 items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
                     <div class="min-w-0">
                         <slot name="header" />
@@ -150,13 +179,13 @@ const activeMobilePage = computed(() => visibleNavGroups.value.flatMap((group) =
                     </button>
                     <Dropdown align="right" width="48">
                         <template #trigger>
-                            <button type="button" class="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-left shadow-sm transition hover:border-indigo-200 hover:bg-indigo-50/50">
+                            <button type="button" class="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-left shadow-sm transition hover:border-indigo-200 hover:bg-indigo-50/50 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-slate-600 dark:hover:bg-slate-800">
                                 <span class="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-100 text-sm font-bold text-[#FF5A1E]">
                                     {{ user?.name?.charAt(0) ?? 'U' }}
                                 </span>
                                 <span class="hidden sm:block">
-                                    <span class="block text-sm font-semibold text-slate-800">{{ user?.name }}</span>
-                                    <span class="block text-xs text-slate-500">Akun pengguna</span>
+                                    <span class="block text-sm font-semibold text-slate-800 dark:text-slate-100">{{ user?.name }}</span>
+                                    <span class="block text-xs text-slate-500 dark:text-slate-400">Akun pengguna</span>
                                 </span>
                             </button>
                         </template>
@@ -177,14 +206,14 @@ const activeMobilePage = computed(() => visibleNavGroups.value.flatMap((group) =
 
         <div v-if="mobileMenuOpen" class="fixed inset-0 z-40 lg:hidden">
             <button type="button" class="absolute inset-0 bg-slate-950/40" aria-label="Tutup menu" @click="mobileMenuOpen = false"></button>
-            <div class="absolute inset-x-0 bottom-0 max-h-[82vh] overflow-y-auto rounded-t-[2rem] bg-white p-5 shadow-2xl">
+            <div ref="mobileMenuRef" class="absolute inset-x-0 bottom-0 max-h-[82vh] overflow-y-auto rounded-t-[2rem] bg-white p-5 shadow-2xl dark:bg-slate-950" @scroll.passive="rememberScroll(mobileMenuScrollKey, mobileMenuRef)">
                 <div class="mx-auto mb-4 h-1.5 w-12 rounded-full bg-slate-200"></div>
                 <div class="mb-5 flex items-center justify-between gap-3">
                     <div>
                         <p class="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-500">Menu</p>
-                        <h2 class="text-lg font-bold text-slate-900">Navigasi aplikasi</h2>
+                        <h2 class="text-lg font-bold text-slate-900 dark:text-slate-100">Navigasi aplikasi</h2>
                     </div>
-                    <button type="button" class="rounded-full bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-600" @click="mobileMenuOpen = false">Tutup</button>
+                    <button type="button" class="rounded-full bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300" @click="mobileMenuOpen = false">Tutup</button>
                 </div>
 
                 <div class="space-y-5">
@@ -194,6 +223,7 @@ const activeMobilePage = computed(() => visibleNavGroups.value.flatMap((group) =
                             v-for="item in group.items"
                             :key="item.label"
                             :href="item.href"
+                            preserve-scroll
                             class="flex items-center gap-3 rounded-2xl px-3 py-3 text-sm font-semibold transition"
                             :class="item.active ? 'bg-indigo-50 text-[#FF5A1E]' : 'text-slate-700 hover:bg-slate-50'"
                             @click="mobileMenuOpen = false"
@@ -218,6 +248,7 @@ const activeMobilePage = computed(() => visibleNavGroups.value.flatMap((group) =
                 v-for="item in mobilePrimaryNav"
                 :key="item?.label"
                 :href="item?.href"
+                preserve-scroll
                 class="mobile-nav-item"
                 :class="item?.active ? 'text-[#FF5A1E]' : 'text-slate-500'"
             >
